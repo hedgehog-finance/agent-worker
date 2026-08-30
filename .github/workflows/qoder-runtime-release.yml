@@ -1,0 +1,72 @@
+name: Qoder Runtime Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qoder-runtime-v1.0.30-worker-1.1.35
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Build five self-contained Qoder Runtimes
+        run: npm run build:qoder
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qoder-runtime-v1.0.30-worker-1.1.35
+          path: dist-qoder-runtime/
+          retention-days: 14
+
+  platform-smoke:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-14, macos-15-intel, ubuntu-24.04-arm, ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: qoder-runtime-v1.0.30-worker-1.1.35
+          path: dist-qoder-runtime
+      - run: npm run verify:qoder
+
+  publish:
+    needs: platform-smoke
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@v4
+        with:
+          name: qoder-runtime-v1.0.30-worker-1.1.35
+          path: dist-qoder-runtime
+      - name: Verify and publish immutable GitHub Release assets
+        run: npm run publish:qoder
+        env:
+          AGENT_WORKER_RELEASE_TOKEN: ${{ github.token }}
+          QODER_REDISTRIBUTION_AUTHORIZED: ${{ vars.QODER_REDISTRIBUTION_AUTHORIZED }}

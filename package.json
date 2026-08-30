@@ -1,0 +1,23 @@
+{
+  "name": "@hedgehog-finance/agent-worker-build",
+  "version": "1.1.35",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build:qoder": "node scripts/build-qoder-runtime.mjs",
+    "verify:qoder": "node scripts/verify-qoder-runtime.mjs",
+    "publish:qoder": "node scripts/publish-github-release.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.27.1",
+    "@qoder-ai/qoder-agent-sdk": "1.0.30",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "tar": "7.5.22"
+  }
+}
