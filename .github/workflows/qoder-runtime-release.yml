@@ -22,6 +22,8 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Build five self-contained Qoder Runtimes
         run: npm run build:qoder
+        env:
+          QODER_RUNTIME_CDN_BASE: ${{ vars.QODER_RUNTIME_CDN_BASE }}
       - uses: actions/upload-artifact@v4
         with:
           name: qoder-runtime-v1.0.30-worker-1.1.35

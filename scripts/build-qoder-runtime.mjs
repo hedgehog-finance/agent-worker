@@ -16,11 +16,21 @@ const TARGETS = ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win3
 const SCRIPT_ROOT = dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = resolve(SCRIPT_ROOT, '..');
 const OUTPUT_DIR = resolve(process.argv[2] || join(PROJECT_ROOT, 'dist-qoder-runtime'));
-const CDN_BASE = process.env.QODER_RUNTIME_CDN_BASE || 'https://download.ciweiai.com/downloads';
+const CDN_BASE = requiredHttpsBaseUrl('QODER_RUNTIME_CDN_BASE');
 const REPOSITORY = process.env.AGENT_WORKER_REPOSITORY || 'hedgehog-finance/agent-worker';
 const RELEASE_TAG = `qoder-runtime-v${SDK_VERSION}-worker-${WORKER_VERSION}`;
 const GITHUB_BASE = `https://github.com/${REPOSITORY}/releases/download/${RELEASE_TAG}`;
 const DOWNLOAD_TIMEOUT_MS = 10 * 60 * 1000;
+
+function requiredHttpsBaseUrl(name) {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`${name} is required`);
+  const url = new URL(value);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    throw new Error(`${name} must be an HTTPS base URL without credentials, query, or fragment`);
+  }
+  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+}
 
 function assertSafeOutputDirectory(path) {
   const root = parse(path).root;

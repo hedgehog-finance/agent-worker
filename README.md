@@ -27,6 +27,7 @@ Requirements:
 - Node.js 22 or newer
 - npm
 - Network access to the official npm registry and Qoder Worker download endpoint
+- An externally supplied `QODER_RUNTIME_CDN_BASE` HTTPS base URL
 
 Install fixed dependencies without running package lifecycle scripts:
 
@@ -37,7 +38,7 @@ npm ci --ignore-scripts
 Build all five archives:
 
 ```bash
-npm run build:qoder
+QODER_RUNTIME_CDN_BASE=<external-cdn-base-url> npm run build:qoder
 ```
 
 Build output is written to `dist-qoder-runtime/`:
@@ -66,6 +67,7 @@ Verification checks:
 - Worker startup reaching the expected authentication or network boundary
 
 CI runs this check independently on all five supported targets before publication.
+The release workflow reads `QODER_RUNTIME_CDN_BASE` from a GitHub Repository Variable; no deployment URL is committed to this repository.
 
 ## Publishing a GitHub Release
 
