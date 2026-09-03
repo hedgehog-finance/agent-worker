@@ -1,6 +1,6 @@
 {
   "name": "@hedgehog-finance/agent-worker-build",
-  "version": "1.1.35",
+  "version": "1.1.40",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -15,6 +15,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.27.1",
     "@qoder-ai/qoder-agent-sdk": "1.0.30",
+    "@qodercn-ai/qodercn-agent-sdk": "1.0.32",
     "zod": "4.4.3"
   },
   "devDependencies": {

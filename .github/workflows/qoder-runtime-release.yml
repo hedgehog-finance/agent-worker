@@ -2,12 +2,21 @@ name: Qoder Runtime Release
 
 on:
   workflow_dispatch:
+    inputs:
+      edition:
+        description: Qoder service edition
+        required: true
+        default: cn
+        type: choice
+        options:
+          - global
+          - cn
 
 permissions:
   contents: read
 
 concurrency:
-  group: qoder-runtime-v1.0.30-worker-1.1.35
+  group: qoder-${{ inputs.edition }}-runtime-release
   cancel-in-progress: false
 
 jobs:
@@ -21,12 +30,12 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Build five self-contained Qoder Runtimes
-        run: npm run build:qoder
+        run: npm run build:qoder -- --edition=${{ inputs.edition }}
         env:
           QODER_RUNTIME_CDN_BASE: ${{ vars.QODER_RUNTIME_CDN_BASE }}
       - uses: actions/upload-artifact@v4
         with:
-          name: qoder-runtime-v1.0.30-worker-1.1.35
+          name: qoder-${{ inputs.edition }}-runtime
           path: dist-qoder-runtime/
           retention-days: 14
 
@@ -46,7 +55,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
-          name: qoder-runtime-v1.0.30-worker-1.1.35
+          name: qoder-${{ inputs.edition }}-runtime
           path: dist-qoder-runtime
       - run: npm run verify:qoder
 
@@ -65,10 +74,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
-          name: qoder-runtime-v1.0.30-worker-1.1.35
+          name: qoder-${{ inputs.edition }}-runtime
           path: dist-qoder-runtime
       - name: Verify and publish immutable GitHub Release assets
         run: npm run publish:qoder
         env:
           AGENT_WORKER_RELEASE_TOKEN: ${{ github.token }}
           QODER_REDISTRIBUTION_AUTHORIZED: ${{ vars.QODER_REDISTRIBUTION_AUTHORIZED }}
+          QODERCN_REDISTRIBUTION_AUTHORIZED: ${{ vars.QODERCN_REDISTRIBUTION_AUTHORIZED }}

@@ -2,7 +2,12 @@
 
 Open-source build and verification tooling for self-contained Agent runtimes used by Hedgehog Gateway.
 
-The first supported runtime bundles Qoder Agent SDK `1.0.30`, Qoder Worker `1.1.35`, and fixed production dependencies for:
+The build supports both Qoder service editions with isolated SDK and Worker identities:
+
+- Global: `@qoder-ai/qoder-agent-sdk` `1.0.30` with Worker `1.1.35`
+- CN: `@qodercn-ai/qodercn-agent-sdk` `1.0.32` with Worker `1.1.40`
+
+Both editions publish fixed production dependencies for:
 
 - `darwin-arm64`
 - `darwin-x64`
@@ -11,6 +16,7 @@ The first supported runtime bundles Qoder Agent SDK `1.0.30`, Qoder Worker `1.1.
 - `win32-x64`
 
 Published binaries are available from the [Qoder Runtime release](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-runtime-v1.0.30-worker-1.1.35).
+The CN binaries are published separately in the [Qoder CN Runtime release](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-cn-runtime-v1.0.32-worker-1.1.40).
 
 ## Scope and licensing
 
@@ -18,7 +24,7 @@ The repository MIT license applies only to Hedgehog-owned scripts, workflows, an
 
 Qoder SDK, Qoder Worker Runtime, and bundled third-party dependencies remain subject to their own licenses and terms. Runtime archives retain package license files and include `THIRD_PARTY_NOTICES.md`. This repository does not relicense or claim ownership of those components.
 
-Do not publish runtime binaries unless your organization has confirmed the required redistribution rights. The publication script and workflow require `QODER_REDISTRIBUTION_AUTHORIZED=true` as an explicit release gate.
+Do not publish runtime binaries unless your organization has confirmed the required redistribution rights. The publication script and workflow require `QODER_REDISTRIBUTION_AUTHORIZED=true` for Global or `QODERCN_REDISTRIBUTION_AUTHORIZED=true` for CN as an explicit release gate.
 
 ## Reproducible build
 
@@ -35,16 +41,20 @@ Install fixed dependencies without running package lifecycle scripts:
 npm ci --ignore-scripts
 ```
 
-Build all five archives:
+Build either edition's five archives:
 
 ```bash
-QODER_RUNTIME_CDN_BASE=<external-cdn-base-url> npm run build:qoder
+QODER_RUNTIME_CDN_BASE=<external-cdn-base-url> npm run build:qoder -- --edition=global
+QODER_RUNTIME_CDN_BASE=<external-cdn-base-url> npm run build:qoder -- --edition=cn
 ```
+
+Use `--edition=all` to build both editions for local verification. Publish one edition at a time so each immutable Release receives its own manifest and checksum list.
+Omitting `--edition` keeps the legacy behavior and builds Global only.
 
 Build output is written to `dist-qoder-runtime/`:
 
 - five platform archives
-- `qoder-runtime-manifest.json`
+- `qoder-runtime-manifest.json` or `qoder-runtime-cn-manifest.json`
 - `SHA256SUMS`
 
 The builder verifies the official Worker checksum before extraction, rejects unsafe archive entries and links, records every bundled file in `runtime-files.json`, and produces deterministic archive metadata.
@@ -78,6 +88,8 @@ QODER_REDISTRIBUTION_AUTHORIZED=true \
 AGENT_WORKER_RELEASE_TOKEN=... \
 npm run publish:qoder
 ```
+
+For a CN build, use `QODERCN_REDISTRIBUTION_AUTHORIZED=true` instead.
 
 The token needs only Release content permissions for `hedgehog-finance/agent-worker`. The script creates a draft Release, uploads missing assets, reads every asset back, verifies its digest, and publishes the Release only after verification succeeds.
 

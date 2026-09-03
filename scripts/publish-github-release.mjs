@@ -2,21 +2,32 @@
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { spawn } from 'node:child_process';
 
 const outputDir = resolve(process.argv[2] || 'dist-qoder-runtime');
-const manifest = JSON.parse(await readFile(join(outputDir, 'qoder-runtime-manifest.json'), 'utf8'));
+const manifestNames = (await readdir(outputDir))
+  .filter((name) => /^qoder-runtime(?:-cn)?-manifest\.json$/u.test(name))
+  .sort();
+if (manifestNames.length !== 1) {
+  throw new Error('Publish exactly one Qoder Runtime edition at a time');
+}
+const manifestName = manifestNames[0];
+const manifest = JSON.parse(await readFile(join(outputDir, manifestName), 'utf8'));
+const edition = manifest.edition === 'cn' ? 'cn' : 'global';
 const repository = process.env.AGENT_WORKER_REPOSITORY || 'hedgehog-finance/agent-worker';
 const releaseTag = manifest.releaseTag;
 const token = process.env.AGENT_WORKER_RELEASE_TOKEN;
 const releaseEnv = { ...process.env, GH_TOKEN: token };
 
-if (process.env.QODER_REDISTRIBUTION_AUTHORIZED !== 'true') {
-  throw new Error('QODER_REDISTRIBUTION_AUTHORIZED=true is required before publishing Qoder binaries');
+if (edition === 'global' && process.env.QODER_REDISTRIBUTION_AUTHORIZED !== 'true') {
+  throw new Error('QODER_REDISTRIBUTION_AUTHORIZED=true is required before publishing Qoder global binaries');
+}
+if (edition === 'cn' && process.env.QODERCN_REDISTRIBUTION_AUTHORIZED !== 'true') {
+  throw new Error('QODERCN_REDISTRIBUTION_AUTHORIZED=true is required before publishing Qoder CN binaries');
 }
 if (!token) throw new Error('AGENT_WORKER_RELEASE_TOKEN is required');
 
@@ -65,11 +76,12 @@ async function readRelease() {
 
 let release = await readRelease();
 if (!release) {
+  const editionLabel = edition === 'cn' ? 'Qoder CN' : 'Qoder';
   await run('gh', [
     'release', 'create', releaseTag,
     '--repo', repository,
-    '--title', `Qoder Runtime SDK ${manifest.sdkVersion} / Worker ${manifest.workerVersion}`,
-    '--notes', 'Self-contained Qoder Runtime for Hedgehog Gateway. Qoder and third-party components retain their own licenses and terms.',
+    '--title', `${editionLabel} Runtime SDK ${manifest.sdkVersion} / Worker ${manifest.workerVersion}`,
+    '--notes', `Self-contained ${editionLabel} Runtime for Hedgehog Gateway. Qoder and third-party components retain their own licenses and terms.`,
     '--draft',
   ]);
   release = await readRelease();
@@ -78,7 +90,7 @@ if (!release) throw new Error('Unable to create or inspect the GitHub Release');
 
 const filenames = [
   ...Object.values(manifest.artifacts).map((artifact) => artifact.filename),
-  'qoder-runtime-manifest.json',
+  manifestName,
   'SHA256SUMS',
 ];
 const existingAssets = new Set(release.assets.map((asset) => asset.name));
