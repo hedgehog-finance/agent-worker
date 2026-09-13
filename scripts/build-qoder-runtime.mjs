@@ -22,32 +22,32 @@ const RUNTIMES = [
   {
     edition: 'global',
     sdkPackage: '@qoder-ai/qoder-agent-sdk',
-    sdkVersion: '1.0.30',
-    workerVersion: '1.1.35',
+    sdkVersion: '1.0.39',
+    workerVersion: '1.1.49',
     workerUrl(target) {
       return `https://download.qoder.com/qodercli/releases/${this.workerVersion}/qodercli-worker-runtime-${target}.tgz`;
     },
     filename(target) {
       return `qoder-runtime-${this.sdkVersion}-worker-${this.workerVersion}-${target}.tar.gz`;
     },
-    releaseTag: 'qoder-runtime-v1.0.30-worker-1.1.35',
+    releaseTag: 'qoder-runtime-v1.0.39-worker-1.1.49',
     manifestName: 'qoder-runtime-manifest.json',
-    builtAt: '2026-08-30T00:00:00.000Z',
+    builtAt: '2026-09-13T00:00:00.000Z',
   },
   {
     edition: 'cn',
     sdkPackage: '@qodercn-ai/qodercn-agent-sdk',
-    sdkVersion: '1.0.32',
-    workerVersion: '1.1.40',
+    sdkVersion: '1.0.39',
+    workerVersion: '1.1.49',
     workerUrl(target) {
       return `https://static.qoder.com.cn/qoder-cli-cn/releases/${this.workerVersion}/qoderclicn-worker-runtime-${target}.tgz`;
     },
     filename(target) {
       return `qoder-cn-runtime-${this.sdkVersion}-worker-${this.workerVersion}-${target}.tar.gz`;
     },
-    releaseTag: 'qoder-cn-runtime-v1.0.32-worker-1.1.40',
+    releaseTag: 'qoder-cn-runtime-v1.0.39-worker-1.1.49',
     manifestName: 'qoder-runtime-cn-manifest.json',
-    builtAt: '2026-09-01T15:02:22.626Z',
+    builtAt: '2026-09-13T00:00:00.000Z',
   },
 ];
 const editionArgument = process.argv.find((value) => value.startsWith('--edition='))?.slice('--edition='.length);
@@ -161,6 +161,15 @@ async function main() {
       ));
       if (sdkPackage.name !== runtime.sdkPackage || sdkPackage.version !== runtime.sdkVersion) {
         throw new Error(`Qoder ${runtime.edition} SDK identity mismatch`);
+      }
+      const sdkRuntime = JSON.parse(await readFile(
+        join(npmRoot, 'node_modules', runtime.sdkPackage, 'dist/runtime-manifest.json'),
+        'utf8',
+      ));
+      if (sdkRuntime.brand !== runtime.edition
+        || sdkRuntime.sdkVersion !== runtime.sdkVersion
+        || sdkRuntime.workerRuntime?.qoderCliVersion !== runtime.workerVersion) {
+        throw new Error(`Qoder ${runtime.edition} SDK/Worker pairing mismatch`);
       }
       await stat(join(npmRoot, 'node_modules', runtime.sdkPackage, 'LICENSE'));
     }

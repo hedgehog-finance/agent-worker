@@ -99,7 +99,7 @@ async function verifyManifest(manifestName) {
         ? error.stderr
         : '';
       const diagnostic = `${message}\n${stderr}`;
-      const reachedExpectedExternalGate = /transport closed|auth(?:entication|orization)?|unauthori[sz]ed|access token|login|network|fetch failed|econn|enotfound|etimedout|certificate|billing/i.test(diagnostic);
+      const reachedExpectedExternalGate = /auth(?:entication|orization)?|unauthori[sz]ed|access token|login|network|fetch failed|econn|enotfound|etimedout|certificate|billing/i.test(diagnostic);
       if (!reachedExpectedExternalGate) throw error;
       process.stdout.write(`Worker startup reached expected ${edition} auth/network gate: ${stderr.split('\n')[0] || message}\n`);
     }

@@ -4,8 +4,8 @@ Open-source build and verification tooling for self-contained Agent runtimes use
 
 The build supports both Qoder service editions with isolated SDK and Worker identities:
 
-- Global: `@qoder-ai/qoder-agent-sdk` `1.0.30` with Worker `1.1.35`
-- CN: `@qodercn-ai/qodercn-agent-sdk` `1.0.32` with Worker `1.1.40`
+- Global: `@qoder-ai/qoder-agent-sdk` `1.0.39` with Worker `1.1.49`
+- CN: `@qodercn-ai/qodercn-agent-sdk` `1.0.39` with Worker `1.1.49`
 
 Both editions publish fixed production dependencies for:
 
@@ -15,8 +15,8 @@ Both editions publish fixed production dependencies for:
 - `linux-x64`
 - `win32-x64`
 
-Published binaries are available from the [Qoder Runtime release](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-runtime-v1.0.30-worker-1.1.35).
-The CN binaries are published separately in the [Qoder CN Runtime release](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-cn-runtime-v1.0.32-worker-1.1.40).
+Published binaries are available from the [Qoder Runtime release](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-runtime-v1.0.39-worker-1.1.49).
+The CN binaries are published separately in the [Qoder CN Runtime release](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-cn-runtime-v1.0.39-worker-1.1.49).
 
 ## Scope and licensing
 
@@ -57,7 +57,7 @@ Build output is written to `dist-qoder-runtime/`:
 - `qoder-runtime-manifest.json` or `qoder-runtime-cn-manifest.json`
 - `SHA256SUMS`
 
-The builder verifies the official Worker checksum before extraction, rejects unsafe archive entries and links, records every bundled file in `runtime-files.json`, and produces deterministic archive metadata.
+The builder checks the SDK runtime manifest to enforce the official SDK/Worker pairing, verifies the official Worker checksum before extraction, rejects unsafe archive entries and links, records every bundled file in `runtime-files.json`, and produces deterministic archive metadata.
 
 ## Platform verification
 
@@ -76,7 +76,9 @@ Verification checks:
 - SDK dynamic loading and Worker path resolution
 - Worker startup reaching the expected authentication or network boundary
 
-CI runs this check independently on all five supported targets before publication.
+CI runs this check independently on all five supported targets before publication. A bare transport closure is a failure; only explicit authentication or network diagnostics may qualify as an external boundary.
+
+Use the workflow dispatch input `publish=false` to build and verify all targets before reviewing artifacts and publishing. Existing release assets are never overwritten or removed, so older Gateways keep their pinned runtime. Update the consuming Gateway descriptor only with the exact sizes and SHA-256 values from the verified release manifests. SDK 1.0.39 uses its paired Worker 1.1.49; the separately released login CLI has its own version.
 The release workflow reads `QODER_RUNTIME_CDN_BASE` from a GitHub Repository Variable; no deployment URL is committed to this repository.
 
 ## Publishing a GitHub Release
