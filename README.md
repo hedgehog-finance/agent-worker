@@ -74,9 +74,9 @@ Verification checks:
 - Runtime, SDK, Worker, platform, and architecture identity
 - every file against `runtime-files.json`
 - SDK dynamic loading and Worker path resolution
-- Worker startup reaching the expected authentication or network boundary
+- empty-input Worker startup reaching initialization or the explicit `access_token_invalid` result with zero turns for a synthetic token
 
-CI runs this check independently on all five supported targets before publication. A bare transport closure is a failure; only explicit authentication or network diagnostics may qualify as an external boundary.
+CI runs this check independently on all five supported targets before publication. A bare transport closure, unexpected structured error, network failure, or timeout is a failure. No user message or model task is sent.
 
 Use the workflow dispatch input `publish=false` to build and verify all targets before reviewing artifacts and publishing. Existing release assets are never overwritten or removed, so older Gateways keep their pinned runtime. Update the consuming Gateway descriptor only with the exact sizes and SHA-256 values from the verified release manifests. SDK 1.0.39 uses its paired Worker 1.1.49; the separately released login CLI has its own version.
 The release workflow reads `QODER_RUNTIME_CDN_BASE` from a GitHub Repository Variable; no deployment URL is committed to this repository.

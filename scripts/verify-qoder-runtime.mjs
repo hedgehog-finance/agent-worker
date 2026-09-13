@@ -82,26 +82,55 @@ async function verifyManifest(manifestName) {
     const workerEntry = join(root, identity.workerEntry);
     const resolvedWorker = await sdk.resolveQoderWorkerRuntimePath(workerEntry);
     if (resolvedWorker !== workerEntry) throw new Error(`Worker path resolution mismatch: ${edition}`);
+    // Keep the input open without ever sending a user message. Unlike startup(),
+    // query() exposes the Worker's structured pre-inference authentication result.
+    let endInput;
+    const inputClosed = new Promise((resolvePromise) => { endInput = resolvePromise; });
+    let workerStderr = '';
+    const query = sdk.query({
+      prompt: (async function* () { await inputClosed; })(),
+      options: {
+        auth: { type: 'accessToken', accessToken: 'qoder-runtime-release-smoke-test' },
+        cwd: root,
+        pathToQoderCLIExecutable: workerEntry,
+        executable: process.execPath,
+        stderr: (data) => { workerStderr = (workerStderr + data).slice(-16_384); },
+      },
+    });
+    let timer;
     try {
-      const warm = await sdk.startup({
-        options: {
-          auth: { type: 'accessToken', accessToken: 'qoder-runtime-release-smoke-test' },
-          cwd: root,
-          pathToQoderCLIExecutable: workerEntry,
-          executable: process.execPath,
-        },
-        initializeTimeoutMs: 30_000,
-      });
-      await warm.close();
+      await Promise.race([
+        (async () => {
+          for await (const message of query) {
+            if (message.type === 'system' && message.subtype === 'init') {
+              if (message.qodercli_version !== manifest.workerVersion
+                || message.protocol_version !== sdk.WIRE_PROTOCOL_VERSION) {
+                throw new Error('Worker initialization version mismatch');
+              }
+              return;
+            }
+            if (message.type === 'result') {
+              if (message.is_error === true
+                && message.terminal_reason === 'access_token_invalid'
+                && message.num_turns === 0) {
+                process.stdout.write(`Worker rejected the synthetic token before inference: ${edition}/${target}\n`);
+                return;
+              }
+              throw new Error(`Unexpected Worker startup result: ${JSON.stringify(message)}`);
+            }
+          }
+          throw new Error('Worker closed without an initialization or explicit token rejection');
+        })(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Worker startup timed out after 30 seconds')), 30_000);
+        }),
+      ]);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const stderr = error && typeof error === 'object' && 'stderr' in error && typeof error.stderr === 'string'
-        ? error.stderr
-        : '';
-      const diagnostic = `${message}\n${stderr}`;
-      const reachedExpectedExternalGate = /auth(?:entication|orization)?|unauthori[sz]ed|access token|login|network|fetch failed|econn|enotfound|etimedout|certificate|billing/i.test(diagnostic);
-      if (!reachedExpectedExternalGate) throw error;
-      process.stdout.write(`Worker startup reached expected ${edition} auth/network gate: ${stderr.split('\n')[0] || message}\n`);
+      throw new Error(`Worker startup failed: ${edition}/${target}: ${error instanceof Error ? error.message : String(error)}\n${workerStderr}`);
+    } finally {
+      clearTimeout(timer);
+      endInput();
+      await query.close();
     }
     process.stdout.write(`Verified ${edition}/${target}\n`);
   } finally {
