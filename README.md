@@ -4,26 +4,26 @@ Build and verify self-contained Qoder runtimes for Hedgehog Gateway. Each archiv
 
 This repository maintains packaging and release tooling. Gateway owns Agent discovery, authentication, model selection, sessions, cancellation, and adapter lifecycle management. Codex, Claude Code, and WorkBuddy / CodeBuddy use their own installations and are not packaged here.
 
-## Current candidate
+## Published runtimes
 
 | Edition | SDK package | SDK | Worker | Wire protocol |
 | --- | --- | --- | --- | --- |
 | Global | `@qoder-ai/qoder-agent-sdk` | `1.0.58` | `1.1.81` | `1.5.0` |
 | CN | `@qodercn-ai/qodercn-agent-sdk` | `1.0.58` | `1.1.81` | `1.5.0` |
 
-These are **unpublished local candidates**. The generated manifest URLs describe intended release locations; they are not proof that downloads are available. Existing releases and their assets remain unchanged. The login CLI is a separate product with its own version and authorization flow.
+Both editions are published as verified GitHub Releases: [Global](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-runtime-v1.0.58-worker-1.1.81) and [CN](https://github.com/hedgehog-finance/agent-worker/releases/tag/qoder-cn-runtime-v1.0.58-worker-1.1.81). Each release includes five platform archives, an edition manifest, and `SHA256SUMS`. CDN synchronization and Gateway production promotion are separate operations. Older releases remain unchanged. The login CLI is a separate product with its own version and authorization flow.
 
 Production dependency versions and integrity hashes are pinned in `package-lock.json`. Builds verify the SDK's official runtime manifest and the downloaded Worker's published checksum and edition identity. Do not replace a paired Worker with an unrelated CLI or a newer `latest` build.
 
 ## Supported targets
 
-| Target | Native CI runner | Local native validation |
+| Target | Native CI runner | Startup checks on Node 22.19.0 / 24 |
 | --- | --- | --- |
-| `darwin-arm64` | `macos-14` | Passed on Node 22.19.0, 22.23.1, and 24.11.1 |
-| `darwin-x64` | `macos-15-intel` | Pending |
-| `linux-arm64` | `ubuntu-24.04-arm` | Pending |
-| `linux-x64` | `ubuntu-24.04` | Pending |
-| `win32-x64` | `windows-2025` | Pending |
+| `darwin-arm64` | `macos-14` | Passed for Global and CN |
+| `darwin-x64` | `macos-15-intel` | Passed for Global and CN |
+| `linux-arm64` | `ubuntu-24.04-arm` | Passed for Global and CN |
+| `linux-x64` | `ubuntu-24.04` | Passed for Global and CN |
+| `win32-x64` | `windows-2025` | Passed for Global and CN |
 
 The workflow checks each target on Node `22.19.0` and `24`. Runner labels follow the [GitHub-hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners); a separate check rejects a platform, architecture, or Node version that does not match the matrix entry. A successful cross-platform build does not establish native compatibility. Windows ARM64 is not a target, and WSL results do not count as Windows native results.
 
@@ -103,7 +103,7 @@ These lifecycle rules are implemented and tested in Gateway, not as a second ada
 
 ## CI and release process
 
-The workflow is manual (`workflow_dispatch`) and defaults to `publish=false`. Each invocation builds one edition, uploads a candidate artifact, then runs regression tests and native verification for all five targets on both Node baselines. This local update has not triggered remote CI.
+The workflow is manual (`workflow_dispatch`) and defaults to `publish=false`. Each invocation builds one edition, uploads a candidate artifact, then runs regression tests and native verification for all five targets on both Node baselines. The published pair passed [Global CI](https://github.com/hedgehog-finance/agent-worker/actions/runs/41613256671) and [CN CI](https://github.com/hedgehog-finance/agent-worker/actions/runs/41613262726), with ten native jobs per edition. The automatic publication jobs were disabled; the verified CI artifacts were published using the gated script after local digest comparison.
 
 Before a future publication:
 
@@ -122,7 +122,7 @@ npm run publish:qoder -- ./dist-qoder-runtime/candidate-global
 
 The publisher creates a draft when needed, uploads missing assets, compares existing assets without replacing them, downloads every asset for byte verification, and publishes only after those checks pass. CDN upload and promotion are deployment-specific and are outside this repository.
 
-Gateway keeps these candidates marked unpublished. Only a separate promotion after release verification may enable their remote download. Update its descriptor with exact manifest sizes and hashes; do not treat an intended URL as an available download source. Keep old releases and caches for existing consumers.
+Gateway production promotion remains separate from publishing this repository. At release time, the consuming Gateway descriptor still marks this pair unpublished. A separate promotion can enable downloads after its deployment requirements are met. Keep the descriptor aligned with the exact manifest sizes and hashes, verify each enabled source, and retain old releases and caches for existing consumers.
 
 ## Licensing
 
@@ -130,7 +130,7 @@ The repository MIT license applies only to Hedgehog-owned scripts, workflows, te
 
 Do not publish binaries unless your organization has confirmed the required redistribution rights. The script and workflow enforce the edition-specific authorization flags described above.
 
-## Local validation record — 2026-11-03
+## Validation record — 2026-11-03
 
 Ten Global / CN archives were built locally. The public and Gateway builders produced identical archives, manifests, and checksums with matching configuration. Both editions passed native startup and shutdown checks on macOS ARM64 with Node 22.19.0, 22.23.1, and 24.11.1. Synthetic-token rejection verifies startup and error handling; it is not authenticated inference acceptance.
 
@@ -138,6 +138,8 @@ The public repository's 25 offline tests passed independently on Node 22.19.0 an
 
 Gateway's separate audit passed 830 external-Agent regression tests on Node 22.19.0 (four opt-in tests skipped), 55 Qoder tests on Node 24.11.1, and 130 session-pool / adapter-manager tests. A Global account smoke covered tools and final shutdown. These suites overlap and must not be added together as a unique test count; they are consumer-side evidence, not results from this repository's CI.
 
-macOS x64, Linux ARM64 / x64, and Windows x64 still require native execution, including native modules, file locking, cancellation, and process cleanup. CN authenticated inference remains pending. No Git commit, push, release, CDN upload, or remote CI run was performed for this candidate.
+The release source is [db67172](https://github.com/hedgehog-finance/agent-worker/commit/db671729508a3e332a0fbefcf159252fac937a91); both release tags point to that tested commit. All 20 native CI jobs passed: five targets, two Node baselines, and two editions. Each job ran the 25 offline tests and the native artifact startup/shutdown verifier. The Node 24 line resolved to 24.22.1 in CI. Downloaded CI archives and manifests matched the local candidates exactly, and all seven assets per edition were read back and verified before publication.
+
+These checks cover packaged SDK/Worker loading, structured startup rejection, and owned-daemon shutdown. They do not establish every native tool or full Gateway lifecycle behavior on each OS. Full cross-platform authenticated conversations, tool execution, cancellation under load, file-lock contention, and process-tree scenarios remain separate acceptance work. CN authenticated inference remains pending. This release did not synchronize the CDN or promote the Gateway production descriptor.
 
 Repository documentation, authored code comments, and future release commit messages use English.
