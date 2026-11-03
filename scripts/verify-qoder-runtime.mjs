@@ -8,6 +8,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { pathToFileURL } from 'node:url';
 import * as tar from 'tar';
+import { verifyQoderStartup } from './qoder-startup-check.mjs';
 
 const target = `${process.platform}-${process.arch}`;
 const supported = new Set(['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-x64']);
@@ -82,45 +83,31 @@ async function verifyManifest(manifestName) {
     const workerEntry = join(root, identity.workerEntry);
     const resolvedWorker = await sdk.resolveQoderWorkerRuntimePath(workerEntry);
     if (resolvedWorker !== workerEntry) throw new Error(`Worker path resolution mismatch: ${edition}`);
-    // Keep the input open without ever sending a user message. Unlike startup(),
-    // query() exposes the Worker's structured pre-inference authentication result.
+    // Keep the input open without ever sending a user message. Validate the
+    // SDK's typed initialize rejection or the Worker's versioned init frame.
     let endInput;
     const inputClosed = new Promise((resolvePromise) => { endInput = resolvePromise; });
     let workerStderr = '';
-    const query = sdk.query({
-      prompt: (async function* () { await inputClosed; })(),
-      options: {
-        auth: { type: 'accessToken', accessToken: 'qoder-runtime-release-smoke-test' },
-        cwd: root,
-        pathToQoderCLIExecutable: workerEntry,
-        executable: process.execPath,
-        stderr: (data) => { workerStderr = (workerStderr + data).slice(-16_384); },
-      },
+    const daemon = await sdk.startDaemon({
+      auth: { type: 'accessToken', accessToken: 'qoder-runtime-release-smoke-test' },
+      launchMode: 'worker',
+      pathToQoderWorkerRuntime: workerEntry,
+      executable: process.execPath,
+      env: { ...process.env, QODER_CONFIG_DIR: join(workDir, 'config') },
+      initializeTimeoutMs: 30_000,
+      stderr: (data) => { workerStderr = (workerStderr + data).slice(-16_384); },
     });
+    let query;
     let timer;
     try {
+      query = sdk.query({
+        prompt: (async function* () { await inputClosed; })(),
+        options: { daemon, cwd: root },
+      });
       await Promise.race([
-        (async () => {
-          for await (const message of query) {
-            if (message.type === 'system' && message.subtype === 'init') {
-              if (message.qodercli_version !== manifest.workerVersion
-                || message.protocol_version !== sdk.WIRE_PROTOCOL_VERSION) {
-                throw new Error('Worker initialization version mismatch');
-              }
-              return;
-            }
-            if (message.type === 'result') {
-              if (message.is_error === true
-                && message.terminal_reason === 'access_token_invalid'
-                && message.num_turns === 0) {
-                process.stdout.write(`Worker rejected the synthetic token before inference: ${edition}/${target}\n`);
-                return;
-              }
-              throw new Error(`Unexpected Worker startup result: ${JSON.stringify(message)}`);
-            }
-          }
-          throw new Error('Worker closed without an initialization or explicit token rejection');
-        })(),
+        verifyQoderStartup(query, sdk, manifest.workerVersion).then((outcome) => {
+          process.stdout.write(`Worker startup ${outcome}: ${edition}/${target}\n`);
+        }),
         new Promise((_, reject) => {
           timer = setTimeout(() => reject(new Error('Worker startup timed out after 30 seconds')), 30_000);
         }),
@@ -130,7 +117,11 @@ async function verifyManifest(manifestName) {
     } finally {
       clearTimeout(timer);
       endInput();
-      await query.close();
+      try {
+        await query?.close();
+      } finally {
+        await daemon.stop();
+      }
     }
     process.stdout.write(`Verified ${edition}/${target}\n`);
   } finally {

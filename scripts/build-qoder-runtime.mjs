@@ -22,32 +22,32 @@ const RUNTIMES = [
   {
     edition: 'global',
     sdkPackage: '@qoder-ai/qoder-agent-sdk',
-    sdkVersion: '1.0.39',
-    workerVersion: '1.1.49',
+    sdkVersion: '1.0.58',
+    workerVersion: '1.1.81',
     workerUrl(target) {
       return `https://download.qoder.com/qodercli/releases/${this.workerVersion}/qodercli-worker-runtime-${target}.tgz`;
     },
     filename(target) {
       return `qoder-runtime-${this.sdkVersion}-worker-${this.workerVersion}-${target}.tar.gz`;
     },
-    releaseTag: 'qoder-runtime-v1.0.39-worker-1.1.49',
+    releaseTag: 'qoder-runtime-v1.0.58-worker-1.1.81',
     manifestName: 'qoder-runtime-manifest.json',
-    builtAt: '2026-09-13T00:00:00.000Z',
+    builtAt: '2026-11-03T00:00:00.000Z',
   },
   {
     edition: 'cn',
     sdkPackage: '@qodercn-ai/qodercn-agent-sdk',
-    sdkVersion: '1.0.39',
-    workerVersion: '1.1.49',
+    sdkVersion: '1.0.58',
+    workerVersion: '1.1.81',
     workerUrl(target) {
       return `https://static.qoder.com.cn/qoder-cli-cn/releases/${this.workerVersion}/qoderclicn-worker-runtime-${target}.tgz`;
     },
     filename(target) {
       return `qoder-cn-runtime-${this.sdkVersion}-worker-${this.workerVersion}-${target}.tar.gz`;
     },
-    releaseTag: 'qoder-cn-runtime-v1.0.39-worker-1.1.49',
+    releaseTag: 'qoder-cn-runtime-v1.0.58-worker-1.1.81',
     manifestName: 'qoder-runtime-cn-manifest.json',
-    builtAt: '2026-09-13T00:00:00.000Z',
+    builtAt: '2026-11-03T00:00:00.000Z',
   },
 ];
 const editionArgument = process.argv.find((value) => value.startsWith('--edition='))?.slice('--edition='.length);
@@ -138,9 +138,15 @@ async function removeEmptyDirectories(directory) {
 
 async function main() {
   assertSafeOutputDirectory(OUTPUT_DIR);
-  const workDir = await mkdtemp(join(tmpdir(), 'qoder-runtime-build-'));
-  await rm(OUTPUT_DIR, { recursive: true, force: true });
+  try {
+    if ((await readdir(OUTPUT_DIR)).length > 0) {
+      throw new Error(`Output directory is not empty; choose a new candidate directory: ${OUTPUT_DIR}`);
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
   await mkdir(OUTPUT_DIR, { recursive: true });
+  const workDir = await mkdtemp(join(tmpdir(), 'qoder-runtime-build-'));
   try {
     const npmRoot = join(workDir, 'npm-runtime');
     await mkdir(npmRoot, { recursive: true });

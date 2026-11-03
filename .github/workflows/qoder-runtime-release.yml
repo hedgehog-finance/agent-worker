@@ -15,7 +15,7 @@ on:
       publish:
         description: Publish after all platform checks (disable to inspect artifacts first)
         required: true
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.19.0'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Build five self-contained Qoder Runtimes
@@ -47,18 +47,36 @@ jobs:
 
   platform-smoke:
     needs: build
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-14, macos-15-intel, ubuntu-24.04-arm, ubuntu-24.04, windows-2025]
-    runs-on: ${{ matrix.runner }}
+        platform:
+          - runner: macos-14
+            target: darwin-arm64
+          - runner: macos-15-intel
+            target: darwin-x64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+          - runner: ubuntu-24.04
+            target: linux-x64
+          - runner: windows-2025
+            target: win32-x64
+        node: ['22.19.0', '24']
+    runs-on: ${{ matrix.platform.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
           cache: npm
+      - name: Verify native platform and Node baseline
+        run: npm run verify:platform
+        env:
+          AGENT_TEST_TARGET: ${{ matrix.platform.target }}
+          AGENT_TEST_NODE: ${{ matrix.node }}
       - run: npm ci --ignore-scripts
+      - run: npm test
       - uses: actions/download-artifact@v4
         with:
           name: qoder-${{ inputs.edition }}-runtime
@@ -76,7 +94,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.19.0'
           cache: npm
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
