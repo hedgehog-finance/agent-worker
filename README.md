@@ -4,6 +4,10 @@ Build and verify self-contained Qoder runtimes for Hedgehog Gateway. Each archiv
 
 This repository maintains packaging and release tooling. Gateway owns Agent discovery, authentication, model selection, sessions, cancellation, and adapter lifecycle management. Codex, Claude Code, and WorkBuddy / CodeBuddy use their own installations and are not packaged here.
 
+## Release candidates
+
+Global and CN SDK `1.0.63` both require Worker `1.2.0` and use wire protocol `1.5.0`. The build validates the version pair against each SDK's runtime manifest. The standalone login CLI has its own release schedule.
+
 ## Published runtimes
 
 | Edition | SDK package | SDK | Worker | Wire protocol |
@@ -19,11 +23,11 @@ Production dependency versions and integrity hashes are pinned in `package-lock.
 
 | Target | Native CI runner | Startup checks on Node 22.19.0 / 24 |
 | --- | --- | --- |
-| `darwin-arm64` | `macos-14` | Passed for Global and CN |
-| `darwin-x64` | `macos-15-intel` | Passed for Global and CN |
-| `linux-arm64` | `ubuntu-24.04-arm` | Passed for Global and CN |
-| `linux-x64` | `ubuntu-24.04` | Passed for Global and CN |
-| `win32-x64` | `windows-2025` | Passed for Global and CN |
+| `darwin-arm64` | `macos-15` | Required for both editions |
+| `darwin-x64` | `macos-15-intel` | Required for both editions |
+| `linux-arm64` | `ubuntu-24.04-arm` | Required for both editions |
+| `linux-x64` | `ubuntu-24.04` | Required for both editions |
+| `win32-x64` | `windows-2025` | Required for both editions |
 
 The workflow checks each target on Node `22.19.0` and `24`. Runner labels follow the [GitHub-hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners); a separate check rejects a platform, architecture, or Node version that does not match the matrix entry. A successful cross-platform build does not establish native compatibility. Windows ARM64 is not a target, and WSL results do not count as Windows native results.
 
@@ -91,7 +95,7 @@ Builds remove the other edition's SDK, npm command shims, and generated installa
 
 Startup must produce a version-matched initialization event or an explicit, typed, non-retryable `access_token_invalid` rejection. The supported terminal rejection must be an error result with zero turns. A bare transport closure, text resembling an authentication error, unexpected error type, network failure, or timeout fails verification. Daemon initialization and query startup each have a 30-second deadline. The verifier closes the query and stops its owned daemon before removing the temporary directory.
 
-SDK 1.0.58 requires deliberate daemon ownership in the consuming adapter:
+The SDK requires deliberate daemon ownership in the consuming adapter:
 
 - Start a daemon explicitly and pass it to `query()`. Calling `query.close()` alone does not stop the SDK's default process-wide daemon.
 - Track ownership before constructing a query, including isolated calls. Stop only daemons owned by that adapter; do not shut down another session's daemon.

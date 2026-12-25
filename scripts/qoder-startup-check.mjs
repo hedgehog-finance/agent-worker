@@ -3,7 +3,7 @@ export async function verifyQoderStartup(query, sdk, workerVersion) {
   try {
     await query.initializationResult();
   } catch (error) {
-    // SDK 1.0.58 rejects initialize through its typed control response before
+    // SDK 1.0.63 rejects initialize through its typed control response before
     // exposing any messages. No user input is submitted by the verifier.
     if (typeof sdk.ControlRequestError === 'function'
       && error instanceof sdk.ControlRequestError

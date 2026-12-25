@@ -22,32 +22,32 @@ const RUNTIMES = [
   {
     edition: 'global',
     sdkPackage: '@qoder-ai/qoder-agent-sdk',
-    sdkVersion: '1.0.58',
-    workerVersion: '1.1.81',
+    sdkVersion: '1.0.63',
+    workerVersion: '1.2.0',
     workerUrl(target) {
       return `https://download.qoder.com/qodercli/releases/${this.workerVersion}/qodercli-worker-runtime-${target}.tgz`;
     },
     filename(target) {
       return `qoder-runtime-${this.sdkVersion}-worker-${this.workerVersion}-${target}.tar.gz`;
     },
-    releaseTag: 'qoder-runtime-v1.0.58-worker-1.1.81',
+    releaseTag: 'qoder-runtime-v1.0.63-worker-1.2.0',
     manifestName: 'qoder-runtime-manifest.json',
-    builtAt: '2026-11-03T00:00:00.000Z',
+    builtAt: '2026-12-25T00:00:00.000Z',
   },
   {
     edition: 'cn',
     sdkPackage: '@qodercn-ai/qodercn-agent-sdk',
-    sdkVersion: '1.0.58',
-    workerVersion: '1.1.81',
+    sdkVersion: '1.0.63',
+    workerVersion: '1.2.0',
     workerUrl(target) {
       return `https://static.qoder.com.cn/qoder-cli-cn/releases/${this.workerVersion}/qoderclicn-worker-runtime-${target}.tgz`;
     },
     filename(target) {
       return `qoder-cn-runtime-${this.sdkVersion}-worker-${this.workerVersion}-${target}.tar.gz`;
     },
-    releaseTag: 'qoder-cn-runtime-v1.0.58-worker-1.1.81',
+    releaseTag: 'qoder-cn-runtime-v1.0.63-worker-1.2.0',
     manifestName: 'qoder-runtime-cn-manifest.json',
-    builtAt: '2026-11-03T00:00:00.000Z',
+    builtAt: '2026-12-25T00:00:00.000Z',
   },
 ];
 const editionArgument = process.argv.find((value) => value.startsWith('--edition='))?.slice('--edition='.length);

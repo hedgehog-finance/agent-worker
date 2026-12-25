@@ -14,7 +14,7 @@ class QoderCliInitializationError extends Error {
 }
 const sdk = { ControlRequestError, QoderCliInitializationError, WIRE_PROTOCOL_VERSION: '1.5.0' };
 const rejection = { type: 'result', is_error: true, terminal_reason: 'access_token_invalid', num_turns: 0 };
-const init = { type: 'system', subtype: 'init', qodercli_version: '1.1.81', protocol_version: '1.5.0' };
+const init = { type: 'system', subtype: 'init', qodercli_version: '1.2.0', protocol_version: '1.5.0' };
 function query(messages, error) {
   return {
     initializationResult: async () => { if (error) throw error; return {}; },
@@ -25,19 +25,19 @@ function query(messages, error) {
 test('accepts the typed control rejection without consuming messages', async () => {
   const value = query([], new ControlRequestError('access_token_invalid'));
   value[Symbol.asyncIterator] = () => { throw new Error('Failed initialization must not be consumed'); };
-  assert.equal(await verifyQoderStartup(value, sdk, '1.1.81'), 'token_rejected');
+  assert.equal(await verifyQoderStartup(value, sdk, '1.2.0'), 'token_rejected');
 });
 
 test('accepts a version-matched native initialization', async () => {
-  assert.equal(await verifyQoderStartup(query([init]), sdk, '1.1.81'), 'initialized');
+  assert.equal(await verifyQoderStartup(query([init]), sdk, '1.2.0'), 'initialized');
 });
 
 test('accepts an explicit zero-turn terminal rejection', async () => {
-  assert.equal(await verifyQoderStartup(query([rejection]), sdk, '1.1.81'), 'token_rejected');
+  assert.equal(await verifyQoderStartup(query([rejection]), sdk, '1.2.0'), 'token_rejected');
 });
 
 test('accepts a typed initialization error retaining a zero-turn rejection', async () => {
-  assert.equal(await verifyQoderStartup(query([], new QoderCliInitializationError(rejection)), sdk, '1.1.81'), 'token_rejected');
+  assert.equal(await verifyQoderStartup(query([], new QoderCliInitializationError(rejection)), sdk, '1.2.0'), 'token_rejected');
 });
 
 for (const [name, error] of [
@@ -49,7 +49,7 @@ for (const [name, error] of [
   ['nonzero-turn initialization error', new QoderCliInitializationError({ ...rejection, num_turns: 1 })],
 ]) {
   test(`rejects ${name}`, async () => {
-    await assert.rejects(verifyQoderStartup(query([], error), sdk, '1.1.81'), (actual) => actual === error);
+    await assert.rejects(verifyQoderStartup(query([], error), sdk, '1.2.0'), (actual) => actual === error);
   });
 }
 
@@ -61,6 +61,6 @@ for (const [name, messages, expected] of [
   ['unexpected terminal result', [{ ...rejection, terminal_reason: 'network_error' }], /Unexpected/],
 ]) {
   test(`rejects ${name}`, async () => {
-    await assert.rejects(verifyQoderStartup(query(messages), sdk, '1.1.81'), expected);
+    await assert.rejects(verifyQoderStartup(query(messages), sdk, '1.2.0'), expected);
   });
 }
