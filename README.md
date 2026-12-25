@@ -134,7 +134,7 @@ Do not publish binaries unless your organization has confirmed the required redi
 
 Both tags point to [8850107](https://github.com/hedgehog-finance/agent-worker/commit/88501074ab3480d53b868aa2a5bf96ad2cfc416c). All ten archives and both manifests from CI matched the local build. All seven assets per edition passed readback and independent GitHub digest verification.
 
-Global passed all ten native jobs on GitHub Actions. CN passed both Node baselines on Windows x64, Linux x64 and ARM64, and macOS Intel on GitHub Actions. Hosted macOS ARM64 jobs encountered runner capacity limits. The CN Apple Silicon checks ran on native hardware against the CI artifact from clean copies of the same commit using Node 22.19.0 and 24.22.3. Each platform check ran the offline tests and verified the packaged Worker startup and shutdown. The macOS ARM64 archives for both editions also passed on Node 22.23.1.
+Both editions passed on all five GitHub-hosted platforms and both Node baselines (20 native jobs). During a hosted runner capacity delay, the CN Apple Silicon checks ran locally from clean copies of the same commit against the CI artifact using Node 22.19.0 and 24.22.3. Both queued GitHub jobs subsequently passed as well. Each platform check ran the offline tests and verified the packaged Worker startup and shutdown. The macOS ARM64 archives for both editions also passed on Node 22.23.1.
 
 The startup probe uses an invalid test token. It exercises initialization and cleanup without authenticated model inference. Full conversations, tool execution, and Gateway lifecycle tests are separate consumer checks. CDN synchronization is outside this release process.
 
